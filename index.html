@@ -1628,6 +1628,61 @@ function buildAwardRows(list, limit) {
 }
 
 let currentAwardsYear = '2025';
+const AWARDS_ALL_TIME_YEARS = ['2022', '2023', '2024', '2025'];
+let allTimeAwardsComputed = false;
+
+function ensureAllTimeAwardsData() {
+  if (allTimeAwardsComputed) return;
+
+  const allData = {};
+  const allPositionWeekly = {};
+  const allColors = {};
+
+  AWARD_CATEGORIES.forEach(cat => {
+    const key = cat.key;
+    const managerTotals = {};
+    const perYearVal = {};
+
+    AWARDS_ALL_TIME_YEARS.forEach(year => {
+      const list = (AWARDS_DATA_BY_YEAR[year] && AWARDS_DATA_BY_YEAR[year][key]) || [];
+      list.forEach(row => {
+        const manager = (EFFICIENCY_TEAM_TO_MANAGER[year] || {})[row.team] || row.team;
+        perYearVal[manager] = perYearVal[manager] || {};
+        perYearVal[manager][year] = row.value;
+        managerTotals[manager] = (managerTotals[manager] || 0) + row.value;
+        if (!allColors[manager]) allColors[manager] = (AWARD_TEAM_COLORS_BY_YEAR[year] || {})[row.team];
+      });
+    });
+
+    allData[key] = Object.keys(managerTotals)
+      .map(m => ({ team: m, value: Math.round(managerTotals[m] * 100) / 100 }))
+      .sort((a, b) => b.value - a.value);
+
+    const cumMap = {};
+    Object.keys(perYearVal).forEach(manager => {
+      let cum = 0;
+      cumMap[manager] = AWARDS_ALL_TIME_YEARS.map(year => {
+        cum += (perYearVal[manager][year] || 0);
+        return Math.round(cum * 100) / 100;
+      });
+    });
+
+    if (key === 'trueTotal') {
+      allData.weeklyCumulative = cumMap;
+    } else {
+      allPositionWeekly[key] = cumMap;
+    }
+  });
+
+  AWARDS_DATA_BY_YEAR['ALL'] = allData;
+  AWARD_POSITION_WEEKLY_BY_YEAR['ALL'] = allPositionWeekly;
+  AWARD_TEAM_COLORS_BY_YEAR['ALL'] = allColors;
+  allTimeAwardsComputed = true;
+}
+
+function awardsHeadingText() {
+  return currentAwardsYear === 'ALL' ? '🏆 All-Time Awards' : `🏆 ${currentAwardsYear} Season Awards`;
+}
 
 function renderAwards() {
   const grid = document.getElementById('awardGrid');
@@ -1648,22 +1703,27 @@ function renderAwards() {
 }
 
 function initAwards() {
+  ensureAllTimeAwardsData();
   const sel = document.getElementById('awardsSeasonSelect');
   if (!sel._populated) {
-    Object.keys(AWARDS_DATA_BY_YEAR).sort((a, b) => b - a).forEach(year => {
+    Object.keys(AWARDS_DATA_BY_YEAR).filter(y => y !== 'ALL').sort((a, b) => b - a).forEach(year => {
       const o = document.createElement('option');
       o.value = o.textContent = year;
       sel.appendChild(o);
     });
+    const allOpt = document.createElement('option');
+    allOpt.value = 'ALL';
+    allOpt.textContent = 'All Time';
+    sel.appendChild(allOpt);
     sel._populated = true;
   }
   sel.value = currentAwardsYear;
-  document.getElementById('awardsHeading').textContent = `🏆 ${currentAwardsYear} Season Awards`;
+  document.getElementById('awardsHeading').textContent = awardsHeadingText();
   renderAwards();
   if (!sel._bound) {
     sel.addEventListener('change', () => {
       currentAwardsYear = sel.value;
-      document.getElementById('awardsHeading').textContent = `🏆 ${currentAwardsYear} Season Awards`;
+      document.getElementById('awardsHeading').textContent = awardsHeadingText();
       renderAwards();
     });
     sel._bound = true;
@@ -1681,8 +1741,9 @@ function cumulativeDataFor(categoryKey) {
 function renderCumulativeChart(categoryKey) {
   const source = cumulativeDataFor(categoryKey);
   const teams = Object.keys(source);
+  const isAllTime = currentAwardsYear === 'ALL';
   const nWeeks = teams.length ? source[teams[0]].length : 0;
-  const weeks = Array.from({ length: nWeeks }, (_, i) => i + 1);
+  const weeks = isAllTime ? AWARDS_ALL_TIME_YEARS : Array.from({ length: nWeeks }, (_, i) => i + 1);
 
   if (cumulativeChart) cumulativeChart.destroy();
   const ctx = document.getElementById('cumulativeChart').getContext('2d');
@@ -1715,7 +1776,7 @@ function renderCumulativeChart(categoryKey) {
       },
       scales: {
         y: { ticks: { color: '#6b82a0' }, grid: { color: 'rgba(255,255,255,0.05)' } },
-        x: { ticks: { color: '#6b82a0' }, grid: { color: 'rgba(255,255,255,0.05)' }, title: { display: true, text: 'Week', color: '#6b82a0' } }
+        x: { ticks: { color: '#6b82a0' }, grid: { color: 'rgba(255,255,255,0.05)' }, title: { display: true, text: isAllTime ? 'Season' : 'Week', color: '#6b82a0' } }
       }
     }
   });
@@ -1757,12 +1818,16 @@ function renderCumulativeChips(categoryKey) {
 
 function openAwardModal(key) {
   const cat = AWARD_CATEGORIES.find(c => c.key === key);
+  const isAllTime = currentAwardsYear === 'ALL';
   const list = AWARDS_DATA_BY_YEAR[currentAwardsYear][key];
   const body = document.getElementById('awardModalBody');
   const chartLabel = key === 'trueTotal' ? 'League Cumulative Points' : `League Cumulative ${key} Points`;
+  const chartDesc = isAllTime
+    ? "Each manager's running total season by season. Tap a manager to highlight it."
+    : "Each team's running total week by week. Tap a team to highlight it.";
 
   let html = `
-    <div class="modal-title">${cat.title}</div>
+    <div class="modal-title">${cat.title}${isAllTime ? ' — All Time' : ''}</div>
     <p class="modal-desc">${cat.desc}</p>
     ${list.map((row, i) => `
       <div class="modal-row${i === 0 ? ' rank-first' : ''}">
@@ -1772,7 +1837,7 @@ function openAwardModal(key) {
       </div>`).join('')}
     <div class="cumulative-section">
       <div class="award-card-title" style="margin-bottom:6px">${chartLabel}</div>
-      <p class="modal-desc">Each team's running total week by week. Tap a team to highlight it.</p>
+      <p class="modal-desc">${chartDesc}</p>
       <div class="cumulative-chips" id="cumulativeChips"></div>
       <div class="chart-wrap"><canvas id="cumulativeChart"></canvas></div>
     </div>`;
