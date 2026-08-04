@@ -342,10 +342,11 @@
     }
 
     /* ── Draft recap ── */
+    .draft-pick-scroll { overflow-x: auto; }
     .draft-pick-row {
       display: flex; align-items: center; gap: 10px;
       padding: 8px 4px; border-bottom: 1px solid rgba(255,255,255,0.04);
-      font-size: 13px;
+      font-size: 13px; min-width: 820px;
     }
     .draft-pick-row:last-child { border-bottom: 0; }
     .draft-pick-num { color: var(--muted); font-weight: 700; width: 30px; flex-shrink: 0; }
@@ -353,7 +354,7 @@
       font-weight: 700; width: 180px; flex-shrink: 0;
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
-    .draft-pick-player { flex: 1; font-weight: 700; color: #fff; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .draft-pick-player { flex: 1; font-weight: 700; color: #fff; min-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .draft-pick-meta { font-size: 11px; font-weight: 800; color: var(--muted); flex-shrink: 0; white-space: nowrap; }
     .draft-pick-stats { display: flex; gap: 12px; flex-shrink: 0; }
     .draft-pick-row.dv-header .draft-pick-team,
@@ -564,12 +565,12 @@
       .tile-num .l { font-size: 8.5px; }
 
       /* Draft recap: stack team/player onto two lines instead of squeezing one row */
-      .draft-pick-row { flex-wrap: wrap; row-gap: 2px; }
+      .draft-pick-row { flex-wrap: wrap; row-gap: 2px; min-width: 0; }
       .draft-pick-num { order: 1; }
       .draft-pick-team { order: 2; width: auto; flex: 1; }
       .draft-pick-meta { order: 3; }
       .draft-pick-player {
-        order: 4; flex: 1 1 100%; width: 100%;
+        order: 4; flex: 1 1 100%; width: 100%; min-width: 0;
         padding-left: 40px; font-size: 12.5px; color: var(--text2); font-weight: 600;
       }
 
@@ -638,7 +639,6 @@
     <!-- Champions row -->
     <div class="section-head">
       <h2>🏆 Champions</h2>
-      <a class="see-more" href="#" data-goto="history">Full History →</a>
     </div>
     <div class="rafters-wrap">
       <div class="rafters-beam"></div>
@@ -935,7 +935,7 @@
         <table id="efficiencyTable">
           <thead>
             <tr>
-              <th data-sort="rank">#</th><th data-sort="manager">Manager</th><th data-sort="efficiency">Efficiency</th><th data-sort="actual">Actual Pts</th><th data-sort="optimal">Optimal Pts</th><th data-sort="result">Result</th>
+              <th data-sort="rank">#</th><th data-sort="manager">Manager</th><th data-sort="efficiency">Efficiency</th><th data-sort="actual">Actual Pts</th><th data-sort="optimal">Optimal Pts</th><th data-sort="result" id="efficiencyResultHeader">Result</th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -1882,11 +1882,15 @@ function renderDraftBoard(year, teamFilter) {
   board.innerHTML = '';
   const hasStats = allPicks[0].length > 6;
 
+  const scroll = document.createElement('div');
+  scroll.className = 'draft-pick-scroll';
+  board.appendChild(scroll);
+
   if (hasStats) {
     const header = document.createElement('div');
     header.className = 'draft-pick-row dv-header';
     header.innerHTML = draftPickHeaderHTML();
-    board.appendChild(header);
+    scroll.appendChild(header);
   }
 
   const rounds = {};
@@ -1899,16 +1903,14 @@ function renderDraftBoard(year, teamFilter) {
     const head = document.createElement('div');
     head.className = 'group-head';
     head.textContent = `Round ${round}`;
-    board.appendChild(head);
+    scroll.appendChild(head);
 
-    const wrap = document.createElement('div');
     rounds[round].forEach(pick => {
       const row = document.createElement('div');
       row.className = 'draft-pick-row';
       row.innerHTML = draftPickRowHTML(pick);
-      wrap.appendChild(row);
+      scroll.appendChild(row);
     });
-    board.appendChild(wrap);
   });
 }
 
@@ -1930,19 +1932,21 @@ function renderDraftValueExtremes(year) {
     head.textContent = group.label;
     board.appendChild(head);
 
+    const scroll = document.createElement('div');
+    scroll.className = 'draft-pick-scroll';
+    board.appendChild(scroll);
+
     const header = document.createElement('div');
     header.className = 'draft-pick-row dv-header';
     header.innerHTML = draftPickHeaderHTML();
-    board.appendChild(header);
+    scroll.appendChild(header);
 
-    const wrap = document.createElement('div');
     group.rows.forEach(({ pick }) => {
       const row = document.createElement('div');
       row.className = 'draft-pick-row';
       row.innerHTML = draftPickRowHTML(pick);
-      wrap.appendChild(row);
+      scroll.appendChild(row);
     });
-    board.appendChild(wrap);
   });
 }
 
@@ -2189,8 +2193,28 @@ const efficiencyDefaultDir = { rank: 1, manager: 1, result: 1, actual: -1, optim
 
 function getEfficiencyValue(row, key) {
   if (key === 'manager') return row.manager.toLowerCase();
-  if (key === 'result') return row.result.toLowerCase();
+  if (key === 'result') return typeof row.result === 'string' ? row.result.toLowerCase() : row.result;
   return row[key];
+}
+
+function computeAllTimeEfficiencyRows() {
+  const totals = {};
+  Object.keys(EFFICIENCY_DATA_BY_YEAR).forEach(year => {
+    const managerMap = EFFICIENCY_TEAM_TO_MANAGER[year] || {};
+    EFFICIENCY_DATA_BY_YEAR[year].forEach(row => {
+      const manager = managerMap[row.team] || row.team;
+      if (!totals[manager]) totals[manager] = { manager, actual: 0, optimal: 0 };
+      totals[manager].actual += row.actual;
+      totals[manager].optimal += row.optimal;
+    });
+  });
+  return Object.values(totals).map(t => ({
+    manager: t.manager,
+    actual: t.actual,
+    optimal: t.optimal,
+    efficiency: t.optimal ? (t.actual / t.optimal * 100) : 0,
+    result: (DATA.standings.find(s => s.team === t.manager) || {}).trophies || 0
+  }));
 }
 
 function renderEfficiency() {
@@ -2198,13 +2222,22 @@ function renderEfficiency() {
   if (!tbody) return;
   tbody.innerHTML = '';
 
-  const managerMap = EFFICIENCY_TEAM_TO_MANAGER[currentEfficiencyYear] || {};
-  const yearNum = Number(currentEfficiencyYear);
-  const rows = EFFICIENCY_DATA_BY_YEAR[currentEfficiencyYear].map(row => {
-    const manager = managerMap[row.team] || row.team;
-    const finish = (DATA.finishes[manager] || []).find(f => f.year === yearNum);
-    return { ...row, manager, result: finish ? finish.result : '—' };
-  });
+  const isAllTime = currentEfficiencyYear === 'ALL';
+  const resultHeader = document.getElementById('efficiencyResultHeader');
+  if (resultHeader) resultHeader.textContent = isAllTime ? 'Titles' : 'Result';
+
+  let rows;
+  if (isAllTime) {
+    rows = computeAllTimeEfficiencyRows();
+  } else {
+    const managerMap = EFFICIENCY_TEAM_TO_MANAGER[currentEfficiencyYear] || {};
+    const yearNum = Number(currentEfficiencyYear);
+    rows = EFFICIENCY_DATA_BY_YEAR[currentEfficiencyYear].map(row => {
+      const manager = managerMap[row.team] || row.team;
+      const finish = (DATA.finishes[manager] || []).find(f => f.year === yearNum);
+      return { ...row, manager, result: finish ? finish.result : '—' };
+    });
+  }
   rows.sort((a, b) => {
     const av = getEfficiencyValue(a, efficiencySort.key);
     const bv = getEfficiencyValue(b, efficiencySort.key);
@@ -2214,6 +2247,7 @@ function renderEfficiency() {
   });
 
   rows.forEach((row, i) => {
+    const resultDisplay = isAllTime ? (row.result ? '🏆'.repeat(row.result) : '—') : row.result;
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td>${i + 1}</td>
@@ -2221,7 +2255,7 @@ function renderEfficiency() {
       <td style="font-weight:700">${row.efficiency.toFixed(2)}%</td>
       <td>${row.actual.toFixed(2)}</td>
       <td>${row.optimal.toFixed(2)}</td>
-      <td>${row.result}</td>`;
+      <td>${resultDisplay}</td>`;
     tbody.appendChild(tr);
   });
 
@@ -2246,6 +2280,12 @@ document.querySelectorAll('#efficiencyTable th[data-sort]').forEach(th => {
   });
 });
 
+function efficiencyHeadingText() {
+  return currentEfficiencyYear === 'ALL'
+    ? '⚙️ All-Time Manager Efficiency'
+    : `⚙️ ${currentEfficiencyYear} Manager Efficiency`;
+}
+
 function initEfficiency() {
   const sel = document.getElementById('efficiencySeasonSelect');
   if (!sel._populated) {
@@ -2254,15 +2294,19 @@ function initEfficiency() {
       o.value = o.textContent = year;
       sel.appendChild(o);
     });
+    const allOpt = document.createElement('option');
+    allOpt.value = 'ALL';
+    allOpt.textContent = 'All Time';
+    sel.appendChild(allOpt);
     sel._populated = true;
   }
   sel.value = currentEfficiencyYear;
-  document.getElementById('efficiencyHeading').textContent = `⚙️ ${currentEfficiencyYear} Manager Efficiency`;
+  document.getElementById('efficiencyHeading').textContent = efficiencyHeadingText();
   renderEfficiency();
   if (!sel._bound) {
     sel.addEventListener('change', () => {
       currentEfficiencyYear = sel.value;
-      document.getElementById('efficiencyHeading').textContent = `⚙️ ${currentEfficiencyYear} Manager Efficiency`;
+      document.getElementById('efficiencyHeading').textContent = efficiencyHeadingText();
       renderEfficiency();
     });
     sel._bound = true;
