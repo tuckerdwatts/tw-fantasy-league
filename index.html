@@ -361,9 +361,10 @@
     .draft-pick-row.dv-header .draft-pick-meta { font-size: 11px; }
 
     /* ── Draft value ── */
+    .dv-scroll { overflow-x: auto; }
     .dv-header, .draft-value-row {
       display: flex; align-items: center; gap: 12px; padding: 8px 4px;
-      font-size: 13px;
+      font-size: 13px; min-width: 640px;
     }
     .dv-header {
       color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
@@ -371,7 +372,8 @@
     }
     .draft-value-row { border-bottom: 1px solid rgba(255,255,255,0.04); }
     .draft-value-row:last-child { border-bottom: 0; }
-    .dv-player { flex: 1; font-weight: 700; color: #fff; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dv-player { flex: 1; font-weight: 700; color: #fff; min-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dv-team { width: 130px; flex-shrink: 0; font-weight: 700; color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .dv-pts, .dv-rank, .dv-draft, .dv-diff, .dv-value { width: 70px; text-align: right; flex-shrink: 0; }
     .dv-pts { color: var(--text2); font-variant-numeric: tabular-nums; }
     .dv-rank, .dv-draft { font-weight: 700; color: var(--text2); }
@@ -572,9 +574,10 @@
       }
 
       /* Draft value: player name on its own line, stats evenly spaced below */
-      .dv-header, .draft-value-row { flex-wrap: wrap; row-gap: 4px; }
-      .dv-player { flex: 1 1 100%; width: 100%; order: 1; }
-      .dv-pts, .dv-rank, .dv-draft, .dv-diff, .dv-value { order: 2; width: auto; flex: 1; text-align: center; }
+      .dv-header, .draft-value-row { flex-wrap: wrap; row-gap: 4px; min-width: 0; }
+      .dv-player { flex: 1 1 100%; width: 100%; min-width: 0; order: 1; }
+      .dv-team { flex: 1 1 100%; width: 100%; order: 2; text-align: left; font-size: 12px; color: var(--muted); }
+      .dv-pts, .dv-rank, .dv-draft, .dv-diff, .dv-value { order: 3; width: auto; flex: 1; text-align: center; }
 
       /* Draft recap stats block: full-width row of its own, below player/team */
       .draft-pick-stats {
@@ -2041,6 +2044,16 @@ function exportDraftRecapCSV(year, teamFilter) {
 }
 
 /* — Draft value — */
+const draftTeamByPlayerCache = {};
+function getDraftTeamForPlayer(year, player) {
+  if (!draftTeamByPlayerCache[year]) {
+    const map = {};
+    (DRAFTS_DATA[year] || []).forEach(p => { map[p[3]] = p[2]; });
+    draftTeamByPlayerCache[year] = map;
+  }
+  return draftTeamByPlayerCache[year][player] || '—';
+}
+
 function renderDraftValue(year) {
   const board = document.getElementById('draftValueBoard');
   board.innerHTML = '';
@@ -2052,16 +2065,21 @@ function renderDraftValue(year) {
     head.textContent = pos === 'D/ST' ? 'Defense/Special Teams' : pos;
     board.appendChild(head);
 
+    const scroll = document.createElement('div');
+    scroll.className = 'dv-scroll';
+    board.appendChild(scroll);
+
     const header = document.createElement('div');
     header.className = 'dv-header';
     header.innerHTML = `
       <span class="dv-player">Player</span>
+      <span class="dv-team">Team</span>
       <span class="dv-pts">Pts</span>
       <span class="dv-rank">Rank</span>
       <span class="dv-draft">Draft Pick</span>
       <span class="dv-diff">+/- Rank</span>
       <span class="dv-value">Value</span>`;
-    board.appendChild(header);
+    scroll.appendChild(header);
 
     yearData[pos].forEach(row => {
       const posLabel = pos === 'D/ST' ? 'DEF' : pos;
@@ -2072,17 +2090,19 @@ function renderDraftValue(year) {
       const hasValue = row.value !== null && row.value !== undefined;
       const valueText = hasValue ? (row.value > 0 ? `+${row.value.toFixed(2)}` : row.value.toFixed(2)) : '—';
       const valueClass = hasValue ? (row.value > 0 ? 'w' : row.value < 0 ? 'l' : '') : '';
+      const teamName = getDraftTeamForPlayer(year, row.player);
 
       const rowEl = document.createElement('div');
       rowEl.className = 'draft-value-row';
       rowEl.innerHTML = `
         <span class="dv-player">${row.player}</span>
+        <span class="dv-team">${teamName}</span>
         <span class="dv-pts">${row.points.toFixed(2)}</span>
         <span class="dv-rank">${posLabel}${row.seasonRank}</span>
         <span class="dv-draft">${hasDraft ? posLabel + row.draftRank : '—'}</span>
         <span class="dv-diff ${diffClass}">${diffText}</span>
         <span class="dv-value ${valueClass}">${valueText}</span>`;
-      board.appendChild(rowEl);
+      scroll.appendChild(rowEl);
     });
   });
 }
