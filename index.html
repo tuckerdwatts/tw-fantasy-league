@@ -530,12 +530,27 @@
       .rafters-beam { display: none; }
       .rafters-wrap { padding-top: 6px; }
       .champions-row {
-        flex-wrap: wrap; gap: 14px 12px; padding-top: 4px;
+        display: grid; grid-template-columns: 1fr 1fr;
+        gap: 14px 12px; padding-top: 4px;
       }
-      .banner { padding-top: 0; min-width: 110px; }
+      .banner { padding-top: 0; min-width: 0; }
       .banner::before, .banner::after { display: none; }
       .banner-body { padding: 14px 10px 22px; }
       .champ-name { font-size: 13px; }
+
+      /* Quick-nav tiles: 2x2 grid instead of a single stacked column */
+      .tile-grid {
+        display: grid; grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .tile { flex: none; padding: 14px; }
+      .tile-icon { font-size: 20px; margin-bottom: 8px; }
+      .tile-title { font-size: 13.5px; }
+      .tile-sub { font-size: 11px; margin-top: 3px; }
+      .tile-nums { gap: 6px; margin-top: 10px; }
+      .tile-num { padding: 5px 4px; }
+      .tile-num .n { font-size: 13px; }
+      .tile-num .l { font-size: 8.5px; }
 
       /* Draft recap: stack team/player onto two lines instead of squeezing one row */
       .draft-pick-row { flex-wrap: wrap; row-gap: 2px; }
