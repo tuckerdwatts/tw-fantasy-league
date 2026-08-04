@@ -780,7 +780,7 @@
         <table id="allTimeTable">
           <thead>
             <tr>
-              <th data-sort="rank">#</th><th data-sort="team">Manager</th><th data-sort="seasons">Seasons</th><th data-sort="record">Record</th><th data-sort="winPct">Win %</th><th data-sort="ppg">PPG</th><th data-sort="paG">PA/G</th><th data-sort="diff">Diff</th><th data-sort="trophies">Trophies</th>
+              <th data-sort="rank">#</th><th data-sort="team">Manager</th><th data-sort="record">Record</th><th data-sort="winPct">Win %</th><th data-sort="ppg">PPG</th><th data-sort="paG">PA/G</th><th data-sort="diff">Diff</th><th data-sort="trophies">Trophies</th><th data-sort="seasons">Seasons</th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -1392,13 +1392,13 @@ function renderStandings() {
     tr.innerHTML = `
       <td>${rankMark}</td>
       <td style="font-weight:700">${row.team}</td>
-      <td>${row.seasons}</td>
       <td>${row.record}</td>
       <td>${row.winPct}</td>
       <td>${row.ppg}</td>
       <td>${row.paG.toFixed(2)}</td>
       <td class="${diffClass}">${diffText}</td>
-      <td>${trophyStr}</td>`;
+      <td>${trophyStr}</td>
+      <td>${row.seasons}</td>`;
     tbody.appendChild(tr);
   });
 
