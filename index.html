@@ -667,7 +667,7 @@
       </div>
       <div class="tile t-purple" data-goto="draft">
         <div class="tile-icon">📈</div>
-        <div class="tile-title">Draft Value</div>
+        <div class="tile-title">Draft Value (Top 10 Scorers)</div>
         <div class="tile-sub">2025 draft recaps and steals vs. busts by the numbers</div>
         <div class="tile-nums">
           <div class="tile-num"><div class="n">192</div><div class="l">Picks</div></div>
@@ -2146,10 +2146,10 @@ function renderDraftValue(year) {
     header.innerHTML = `
       <span class="dv-player">Player</span>
       <span class="dv-team">Team</span>
-      <span class="dv-pts">Pts</span>
       <span class="dv-rank">Rank</span>
       <span class="dv-draft">Draft Pick</span>
       <span class="dv-diff">+/- Rank</span>
+      <span class="dv-pts">Pts</span>
       <span class="dv-value">Value</span>`;
     scroll.appendChild(header);
 
@@ -2169,10 +2169,10 @@ function renderDraftValue(year) {
       rowEl.innerHTML = `
         <span class="dv-player">${row.player}</span>
         <span class="dv-team">${teamName}</span>
-        <span class="dv-pts">${row.points.toFixed(2)}</span>
         <span class="dv-rank">${posLabel}${row.seasonRank}</span>
         <span class="dv-draft">${hasDraft ? posLabel + row.draftRank : '—'}</span>
         <span class="dv-diff ${diffClass}">${diffText}</span>
+        <span class="dv-pts">${row.points.toFixed(2)}</span>
         <span class="dv-value ${valueClass}">${valueText}</span>`;
       scroll.appendChild(rowEl);
     });
