@@ -1889,10 +1889,10 @@ function draftPickHeaderHTML() {
       <span class="draft-pick-player">Team</span>
       <span class="draft-pick-meta">Pos</span>
       <span class="draft-pick-stats">
-        <span class="dv-pts">Pts</span>
         <span class="dv-rank">Rank</span>
         <span class="dv-draft">Draft Pick</span>
         <span class="dv-diff">+/- Rank</span>
+        <span class="dv-pts">Pts</span>
         <span class="dv-value">Value</span>
       </span>`;
 }
@@ -1908,10 +1908,10 @@ function draftPickRowHTML([rnd, roundPick, team, player, position, proTeam, poin
     const valueClass = value > 0 ? 'w' : value < 0 ? 'l' : '';
     statsHtml = `
           <span class="draft-pick-stats">
-            <span class="dv-pts">${points.toFixed(2)}</span>
             <span class="dv-rank">${posLabel}${seasonRank}</span>
             <span class="dv-draft">${posLabel}${draftRank}</span>
             <span class="dv-diff ${diffClass}">${diffText}</span>
+            <span class="dv-pts">${points.toFixed(2)}</span>
             <span class="dv-value ${valueClass}">${valueText}</span>
           </span>`;
   }
