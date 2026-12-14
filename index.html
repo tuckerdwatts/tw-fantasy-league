@@ -726,7 +726,7 @@
       <div class="table-wrap" style="margin-top:12px">
         <table id="homeFinishTable">
           <thead>
-            <tr><th>Season</th><th>Result</th><th>Reg. Finish</th><th>Record</th></tr>
+            <tr><th>Season</th><th>Result</th><th>Reg. Finish</th><th>Record</th><th>Points For</th></tr>
           </thead>
           <tbody></tbody>
         </table>
@@ -764,7 +764,7 @@
       <div class="table-wrap" style="margin-top:12px">
         <table id="finishesTable">
           <thead>
-            <tr><th>Season</th><th>Result</th><th>Reg. Finish</th><th>Record</th></tr>
+            <tr><th>Season</th><th>Result</th><th>Reg. Finish</th><th>Record</th><th>Points For</th></tr>
           </thead>
           <tbody></tbody>
         </table>
@@ -929,16 +929,16 @@
         </summary>
         <div class="collapsible-body">
           <p style="margin:0 0 12px;color:var(--muted);font-size:13px">Each manager's first-round pick number and where they finished that season, to see whether draft order lines up with final standings.</p>
-          <p id="draftSlotSummary" style="margin:0 0 14px;font-size:13px"></p>
           <div class="table-wrap" style="margin-bottom:18px">
-            <table id="draftSlotGroups">
-              <thead><tr><th>Draft slot</th><th>Seasons</th><th>Avg finish</th><th>Made playoffs</th><th>Titles</th></tr></thead>
+            <table id="draftSlotTable">
+              <thead></thead>
               <tbody></tbody>
             </table>
           </div>
+          <p id="draftSlotSummary" style="margin:0 0 14px;font-size:13px"></p>
           <div class="table-wrap">
-            <table id="draftSlotTable">
-              <thead></thead>
+            <table id="draftSlotGroups">
+              <thead><tr><th>Draft slot</th><th>Avg finish</th><th>Made playoffs</th><th>Titles</th></tr></thead>
               <tbody></tbody>
             </table>
           </div>
@@ -1536,6 +1536,14 @@ function renderFullRecords() {
   });
 }
 
+/* — Regular-season points for a manager in a given season — */
+function seasonPointsFor(manager, year) {
+  const map = EFFICIENCY_TEAM_TO_MANAGER[year] || {};
+  const list = (AWARDS_DATA_BY_YEAR[year] || {}).trueTotal || [];
+  const row = list.find(r => (map[r.team] || r.team) === manager);
+  return row ? row.value : null;
+}
+
 /* — Finishes table — */
 function renderFinishesTable(tbodyId, team) {
   const tbody = document.querySelector('#' + tbodyId + ' tbody');
@@ -1549,7 +1557,9 @@ function renderFinishesTable(tbodyId, team) {
       p.result.includes('Playoffs') && !p.result.includes('Missed') ? 'finish-playoffs' :
       p.result === 'Missed Playoffs' ? 'finish-missed' : '';
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${p.year}</td><td class="${cls}">${p.result}</td><td>${p.regFinish}</td><td>${p.record}</td>`;
+    const pf = seasonPointsFor(team, p.year);
+    const pfText = pf === null ? '—' : pf.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    tr.innerHTML = `<td>${p.year}</td><td class="${cls}">${p.result}</td><td>${p.regFinish}</td><td>${p.record}</td><td>${pfText}</td>`;
     tbody.appendChild(tr);
   });
 }
@@ -2164,7 +2174,7 @@ function renderDraftSlotFinish() {
     });
     if (!g.length) return '';
     const made = g.filter(row => row.result !== 'Missed Playoffs').length;
-    return `<tr><td>${label}</td><td>${g.length}</td><td>${mean(g.map(row => row.place)).toFixed(1)}</td><td>${Math.round(made / g.length * 100)}%</td><td>${g.filter(row => row.place === 1).length}</td></tr>`;
+    return `<tr><td>${label}</td><td>${mean(g.map(row => row.place)).toFixed(1)}</td><td>${Math.round(made / g.length * 100)}%</td><td>${g.filter(row => row.place === 1).length}</td></tr>`;
   }).join('');
 
   const cls = row =>
