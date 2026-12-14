@@ -612,7 +612,7 @@
       <button class="nav-btn" data-nav-view="records">Record Book</button>
       <button class="nav-btn" data-nav-view="standings">All-Time Standings</button>
       <button class="nav-btn" data-nav-view="awards">Awards</button>
-      <button class="nav-btn" data-nav-view="draft">Draft Value</button>
+      <button class="nav-btn" data-nav-view="draft">Draft Metrics</button>
       <button class="nav-btn" data-nav-view="efficiency">Manager Efficiency</button>
     </nav>
     <button class="hamburger-btn" id="hamburgerBtn" aria-label="Menu" aria-expanded="false">
@@ -625,7 +625,7 @@
     <button class="mobile-menu-item" data-mgoto="records">📊 Record Book</button>
     <button class="mobile-menu-item" data-mgoto="standings">🏅 All-Time Standings</button>
     <button class="mobile-menu-item" data-mgoto="awards">🏆 Awards</button>
-    <button class="mobile-menu-item" data-mgoto="draft">📋 Draft Value</button>
+    <button class="mobile-menu-item" data-mgoto="draft">📋 Draft Metrics</button>
     <button class="mobile-menu-item" data-mgoto="efficiency">⚙️ Manager Efficiency</button>
   </nav>
 </header>
@@ -667,7 +667,7 @@
       </div>
       <div class="tile t-purple" data-goto="draft">
         <div class="tile-icon">📈</div>
-        <div class="tile-title">Draft Value</div>
+        <div class="tile-title">Draft Metrics</div>
         <div class="tile-sub">2025 draft recaps and steals vs. busts by the numbers</div>
         <div class="tile-nums">
           <div class="tile-num"><div class="n">192</div><div class="l">Picks</div></div>
@@ -920,6 +920,31 @@
         </div>
       </details>
     </div>
+
+    <div class="card">
+      <details class="collapsible">
+        <summary class="section-head">
+          <h2>🎯 Draft Pick vs. Finish</h2>
+          <span class="collapsible-chevron">▾</span>
+        </summary>
+        <div class="collapsible-body">
+          <p style="margin:0 0 12px;color:var(--muted);font-size:13px">Each manager's first-round pick number and where they finished that season, to see whether draft order lines up with final standings.</p>
+          <p id="draftSlotSummary" style="margin:0 0 14px;font-size:13px"></p>
+          <div class="table-wrap" style="margin-bottom:18px">
+            <table id="draftSlotGroups">
+              <thead><tr><th>Draft slot</th><th>Seasons</th><th>Avg finish</th><th>Made playoffs</th><th>Titles</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="table-wrap">
+            <table id="draftSlotTable">
+              <thead></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+    </div>
   </div><!-- /draft -->
 
   <!-- ──────── MANAGER EFFICIENCY ──────── -->
@@ -1057,6 +1082,19 @@ const DATA = {
           { rank: 1, who: 'T. Watts',    val: '11', meta: '2022' },
           { rank: 1, who: 'M. Groves',   val: '11', meta: '2024' },
           { rank: 1, who: 'B. Oliver',   val: '11', meta: '2024' }
+        ]},
+      { title: 'Most Touchdowns by Starters',
+        entries: [
+          { rank: 1, who: 'D. Buchanan', val: '73 TDs', meta: '2026' },
+          { rank: 2, who: 'M. Groves',   val: '64 TDs', meta: '2024' },
+          { rank: 3, who: 'N. Strouth',  val: '63 TDs', meta: '2022' },
+          { rank: 3, who: 'D. Buchanan', val: '63 TDs', meta: '2024' }
+        ]},
+      { title: 'Most TDs + QB Passing TDs',
+        entries: [
+          { rank: 1, who: 'D. Buchanan', val: '99 TDs', meta: '2026' },
+          { rank: 2, who: 'D. Buchanan', val: '93 TDs', meta: '2024' },
+          { rank: 3, who: 'B. Oliver',   val: '91 TDs', meta: '2025' }
         ]}
     ],
     topPlayers: [
@@ -1551,7 +1589,10 @@ function drawFinishChart(canvasId, team, chartKey) {
           callbacks: {
             label: ctx => {
               const p = series[ctx.dataIndex];
-              return ` ${p.result} (${p.record})`;
+              const lines = [` ${p.result} (${p.record})`];
+              const d = firstRoundPick(team, p.year);
+              if (d) lines.push(` Draft Position: ${d.pick}`);
+              return lines;
             }
           }
         }
@@ -2063,6 +2104,8 @@ function initDraftRecap() {
     dvSel._bound = true;
   }
 
+  renderDraftSlotFinish();
+
   populateYearSelect('draftExtremesSeasonSelect', DRAFTS_DATA);
   const dxSel = document.getElementById('draftExtremesSeasonSelect');
   renderDraftValueExtremes(dxSel.value);
@@ -2070,6 +2113,74 @@ function initDraftRecap() {
     dxSel.addEventListener('change', () => renderDraftValueExtremes(dxSel.value));
     dxSel._bound = true;
   }
+}
+
+/* — Draft pick vs. finish — */
+function firstRoundPick(manager, year) {
+  const map = EFFICIENCY_TEAM_TO_MANAGER[year] || {};
+  const p = (DRAFTS_DATA[year] || []).find(d => d[0] === 1 && (map[d[2]] || d[2]) === manager);
+  return p ? { pick: p[1] } : null;
+}
+
+function ordinal(n) {
+  const v = n % 100;
+  return n + (v >= 11 && v <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+}
+
+function renderDraftSlotFinish() {
+  const rows = [];
+  Object.keys(DATA.finishes).forEach(manager => {
+    DATA.finishes[manager].forEach(f => {
+      const d = firstRoundPick(manager, f.year);
+      const size = DATA.leagueSizeByYear[f.year];
+      if (d && size) rows.push({ manager, year: f.year, pick: d.pick, place: f.place, result: f.result, size });
+    });
+  });
+  if (!rows.length) return;
+  const years = [...new Set(rows.map(r => r.year))].sort((a, b) => a - b);
+  const mean = list => list.reduce((a, b) => a + b, 0) / list.length;
+
+  // Correlation on relative position, because league size has changed over the years
+  const xs = rows.map(r => (r.pick - 1) / (r.size - 1));
+  const ys = rows.map(r => (r.place - 1) / (r.size - 1));
+  const mx = mean(xs), my = mean(ys);
+  let sxy = 0, sxx = 0, syy = 0;
+  xs.forEach((x, i) => {
+    sxy += (x - mx) * (ys[i] - my);
+    sxx += (x - mx) ** 2;
+    syy += (ys[i] - my) ** 2;
+  });
+  const r = sxy / Math.sqrt(sxx * syy);
+  const strength = Math.abs(r) < 0.2 ? 'no meaningful link' : Math.abs(r) < 0.4 ? 'a weak link' : Math.abs(r) < 0.6 ? 'a moderate link' : 'a strong link';
+  const direction = Math.abs(r) < 0.2 ? '' : r > 0 ? ', with earlier picks tending to finish higher' : ', with later picks tending to finish higher';
+  document.getElementById('draftSlotSummary').innerHTML =
+    `Across <b>${rows.length}</b> manager seasons (${years[0]}–${years[years.length - 1]}) there is <b>${strength}</b> between draft pick and final finish${direction}. Correlation: <b>${r.toFixed(2)}</b> (0 means none, 1 means finish follows draft order exactly).`;
+
+  const groups = [['Early (first third)', 0, 1 / 3], ['Middle', 1 / 3, 2 / 3], ['Late (last third)', 2 / 3, 1.01]];
+  document.querySelector('#draftSlotGroups tbody').innerHTML = groups.map(([label, lo, hi]) => {
+    const g = rows.filter(row => {
+      const pct = (row.pick - 0.5) / row.size;
+      return pct >= lo && pct < hi;
+    });
+    if (!g.length) return '';
+    const made = g.filter(row => row.result !== 'Missed Playoffs').length;
+    return `<tr><td>${label}</td><td>${g.length}</td><td>${mean(g.map(row => row.place)).toFixed(1)}</td><td>${Math.round(made / g.length * 100)}%</td><td>${g.filter(row => row.place === 1).length}</td></tr>`;
+  }).join('');
+
+  const cls = row =>
+    row.result === 'Champion' ? 'finish-champion' :
+    row.result === 'Runner-up' ? 'finish-runner' :
+    row.result === '3rd Place' ? 'finish-third' :
+    row.result === 'Missed Playoffs' ? 'finish-missed' : 'finish-playoffs';
+  document.querySelector('#draftSlotTable thead').innerHTML =
+    '<tr><th>Manager</th>' + years.map(y => `<th>${y}<br>Pick → Finish</th>`).join('') + '</tr>';
+  document.querySelector('#draftSlotTable tbody').innerHTML = Object.keys(DATA.finishes)
+    .filter(manager => rows.some(row => row.manager === manager))
+    .map(manager => '<tr><td><b>' + manager + '</b></td>' + years.map(y => {
+      const row = rows.find(x => x.manager === manager && x.year === y);
+      if (!row) return '<td style="color:var(--muted)">—</td>';
+      return `<td>#${row.pick} → <span class="${cls(row)}">${ordinal(row.place)}</span></td>`;
+    }).join('') + '</tr>').join('');
 }
 
 /* — Draft recap CSV export — */
