@@ -324,7 +324,9 @@
       transition: border-color .18s;
     }
     .rec:hover { border-color: rgba(59,130,246,0.3); }
-    .rec-label { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+    /* Card headers stay on one line: the text scales with the card's width */
+    .rec { container-type: inline-size; }
+    .rec-label { font-size: 11px; font-size: min(11px, 4.4cqi); white-space: nowrap; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .02em; }
     .rec-val   { font-size: 22px; font-weight: 900; color: #fff; margin: 4px 0; }
     .rec-who   { font-size: 12px; font-weight: 700; color: var(--text2); }
     .rec-meta  { font-size: 11px; color: var(--muted); }
@@ -1565,6 +1567,21 @@ function renderFinishesTable(tbodyId, team) {
 }
 
 /* — Finish chart — */
+/* Trophy marker for championship seasons, drawn large and displayed small so it stays sharp */
+const trophyMarker = (() => {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 112;
+  const g = canvas.getContext('2d');
+  g.font = '92px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('🏆', 56, 62);
+  const img = new Image(28, 28);
+  img.onload = () => Object.values(charts).forEach(c => c.update());
+  img.src = canvas.toDataURL();
+  return img;
+})();
+
 function drawFinishChart(canvasId, team, chartKey) {
   const series = (DATA.finishes[team] || []).slice().sort((a, b) => a.year - b.year);
   const labels = series.map(p => p.year);
@@ -1584,8 +1601,11 @@ function drawFinishChart(canvasId, team, chartKey) {
         borderColor: '#3b82f6',
         backgroundColor: 'rgba(59,130,246,0.1)',
         borderWidth: 2.5,
-        pointRadius: 5,
-        pointBackgroundColor: values.map(v => v === 1 ? '#efe1b8' : v <= 3 ? '#22c55e' : '#3b82f6'),
+        pointStyle: values.map(v => v === 1 ? trophyMarker : 'circle'),
+        pointRadius: values.map(v => v === 1 ? 14 : 5),
+        pointHoverRadius: values.map(v => v === 1 ? 14 : 6),
+        pointBackgroundColor: values.map(v => v <= 3 ? '#22c55e' : '#3b82f6'),
+        clip: false,
         fill: true,
         tension: 0.3
       }]
@@ -1593,6 +1613,7 @@ function drawFinishChart(canvasId, team, chartKey) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      layout: { padding: { top: 16, right: 14 } },
       plugins: {
         legend: { display: false },
         tooltip: {
