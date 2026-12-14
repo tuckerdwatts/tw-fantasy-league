@@ -1590,6 +1590,13 @@ function drawFinishChart(canvasId, team, chartKey) {
 
   if (charts[chartKey]) charts[chartKey].destroy();
 
+  // Dot colors match the result text colors; decided by result because 2022 had a smaller playoff field
+  const green = getComputedStyle(document.documentElement).getPropertyValue('--green').trim();
+  const dotColors = series.map(p =>
+    p.result === 'Runner-up' ? '#d1d5db' :
+    p.result === '3rd Place' ? '#c2773f' :
+    /^[456]th Place$/.test(p.result) ? green : '#3b82f6');
+
   const ctx = document.getElementById(canvasId).getContext('2d');
   charts[chartKey] = new Chart(ctx, {
     type: 'line',
@@ -1604,7 +1611,8 @@ function drawFinishChart(canvasId, team, chartKey) {
         pointStyle: values.map(v => v === 1 ? trophyMarker : 'circle'),
         pointRadius: values.map(v => v === 1 ? 14 : 5),
         pointHoverRadius: values.map(v => v === 1 ? 14 : 6),
-        pointBackgroundColor: values.map(v => v <= 3 ? '#22c55e' : '#3b82f6'),
+        pointBackgroundColor: dotColors,
+        pointBorderColor: dotColors,
         clip: false,
         fill: true,
         tension: 0.3
