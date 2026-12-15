@@ -1099,6 +1099,18 @@ const DATA = {
           { rank: 1, who: 'D. Buchanan', val: '99 TDs', meta: '2026' },
           { rank: 2, who: 'D. Buchanan', val: '93 TDs', meta: '2024' },
           { rank: 3, who: 'B. Oliver',   val: '91 TDs', meta: '2025' }
+        ]},
+      { title: 'Lowest Points to Make Playoffs',
+        entries: [
+          { rank: 1, who: 'M. Fullen',   val: '1555.0 pts', meta: '2026' },
+          { rank: 2, who: 'S. Glascock', val: '1571.5 pts', meta: '2024' },
+          { rank: 3, who: 'M. Fullen',   val: '1597.2 pts', meta: '2023' }
+        ]},
+      { title: 'Highest Points to Miss Playoffs',
+        entries: [
+          { rank: 1, who: 'D. Watts',   val: '1733.4 pts', meta: '2023' },
+          { rank: 2, who: 'N. Strouth', val: '1703.4 pts', meta: '2025' },
+          { rank: 3, who: 'A. Dunn',    val: '1685.3 pts', meta: '2026' }
         ]}
     ],
     topPlayers: [
@@ -1544,7 +1556,7 @@ function renderFullRecords() {
 
   const groups = [
     { label: 'Team Single-Game Records', note: '(Includes playoffs)', list: DATA.records.singleGame },
-    { label: 'Team Season Records', note: '(Regular season only, Weeks 1–14)', list: DATA.records.singleSeason },
+    { label: 'Team Season Records', note: '(Regular season only, Weeks 1–14)', foot: 'Playoff-qualification tiles use only the 6-team playoff seasons (2023–2026).', list: DATA.records.singleSeason },
     { label: 'Player Single-Game Records', note: '(Includes playoffs)', list: DATA.records.topPlayers.filter(t => /Single-Game/.test(t.title)) },
     { label: 'Player Season Records', note: '(Regular season only, Weeks 1–14)', list: DATA.records.topPlayers.filter(t => /Season Points/.test(t.title)) }
   ];
@@ -1558,6 +1570,12 @@ function renderFullRecords() {
     h.appendChild(note);
     el.appendChild(h);
     el.appendChild(buildRecordCards(g.list));
+    if (g.foot) {
+      const f = document.createElement('p');
+      f.textContent = g.foot;
+      f.style.cssText = 'margin:8px 2px 0;color:var(--muted);font-size:12px';
+      el.appendChild(f);
+    }
   });
 }
 
